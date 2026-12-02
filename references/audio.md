@@ -91,6 +91,29 @@ That is not a build, it is a mistake — a news bed has to be driving from frame
 
 ### What ships
 
+Eight cues are bundled in `assets/music/cues/` as **320 kbps CBR MP3** (10.1 MB for all
+eight). They are all news-builds, 148–158 BPM, so the choice is editorial. Run
+`python scripts/music.py --list` for the measured table, and pass the name to score:
+
+```bash
+python scripts/score.py --resolved src/data/timeline.json --dialogue clean.wav \
+  --out score.wav --mode music --music pressure
+```
+
+`--music` takes a key (`pressure`, `bulletin`, `ascension`, `pursuit`, `broadcast`,
+`dispatch`, `cue-30`, `stem`), a cue file name, or a path to your own audio. Provenance and
+the full comparison live in the cold-intro kit's `references/soundtracks.md`.
+
+**A cue shorter than the film is not looped.** These cues build to a hard cut at their peak,
+so a repeat restarts quietly and collapses the ending - `score.py` says so and plays the cue
+once rather than papering over it with a crossfade. Pick a longer cue instead: the teaser is
+usually ~20 s, which `stem` (20.6 s) and `cue-30` (30 s) already cover.
+
+### How the bed is placed
+
+Unchanged by which cue you pick — the level is normalised first, so a quiet cue and a hot one
+mix to the same place:
+
 * Normalise the cue to a fixed **−20.5 dBFS RMS** first, so the automation below
   means something (generated cues arrive mastered at wildly different levels —
   the reference cue came in at −7 dBFS).
@@ -106,18 +129,17 @@ section. That is a bed you can hear without it fighting the speaker.
 applied ducking to the whole buffer, which attenuated the *dialogue* by up to
 5 dB wherever music existed — the voice got quieter and the drop got no louder.
 
-### If you need a longer cue
+### If you need a cue of a different length
 
-You have two options and they are not equal:
-
-1. **Generate at the length you need.** Best: no seam, no repeated bars. Tempo and
-   style will be close but not identical — verify with `scripts/`-level checks
-   (tempo estimate, band balance) and expect a different bottom end.
-2. **Extend by looping.** Only if the beat grid is solid. Measure the tempo from
-   the kick (low-pass at 120 Hz, onset, autocorrelation), splice on a **beat
-   boundary**, use an equal-power crossfade (~100 ms), and **level-match across
-   the splice** — the head usually ends on a build while the loop restarts
-   quieter, and an unmatched join reads as a 3 dB drop.
+1. **Prefer the bundled cue that fits.** `cue-30` (30 s) and the six ~35 s builds cover
+   almost every teaser, so length is rarely a reason to do anything clever.
+2. **Generate or supply one at the length you need.** No seam, no repeated bars. User-chosen
+   audio is passed straight through `--music`.
+3. **Looping is a last resort and is not done for you.** Only with a solid beat grid: measure
+   the tempo from the kick (low-pass at 120 Hz, onset, autocorrelation), splice on a beat
+   boundary, equal-power crossfade (~100 ms), and level-match across the join. On these
+   particular builds a loop reads as a drop, which is why `score.py` refuses to do it
+   silently.
 
 ## Delivery
 

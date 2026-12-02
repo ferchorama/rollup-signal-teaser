@@ -21,11 +21,15 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 SR = 48000
 SKILL = Path(__file__).resolve().parent.parent
 SFX = SKILL / "assets" / "sfx"
+
+sys.path.insert(0, str(SKILL / "scripts"))
+from music import resolve as resolve_music  # noqa: E402  (cue name -> path)
 
 # mix constants — tuned on the reference film
 MUSIC_REF_DB = -20.5   # dBFS RMS for the music body
@@ -43,6 +47,27 @@ def decode(path: str | Path, channels: int = 2):
     ).stdout
     x = np.frombuffer(raw, dtype=np.float32).astype(float)
     return x.reshape(-1, channels) if channels > 1 else x
+
+
+def check_length(cue, need: int, cue_path: str | Path) -> list[str]:
+    """Warn when the chosen cue cannot cover the film.
+
+    The supplied cues are all *builds*: they start restrained, climb, and end on a hard
+    cut at their peak. Looping one is therefore wrong, not merely imperfect - the repeat
+    restarts at -13 dB and the film sags right where it should be loudest. Rather than
+    "fix" that by crossfading, say so and let the caller pick a longer cue or supply one.
+    The hull is used anyway so a score is still produced, but the note is loud.
+    """
+    if need <= len(cue):
+        return []
+    have, want = len(cue) / SR, need / SR
+    return [
+        f"cue is {have:.1f}s but the film is {want:.1f}s",
+        "these cues build and then stop; repeating one restarts it quietly and will "
+        "collapse the ending - pick a longer cue (see scripts/music.py --list) or pass "
+        "your own file",
+        "using the cue once and holding silence for the remainder",
+    ]
 
 
 def main() -> None:
@@ -127,9 +152,13 @@ def main() -> None:
     if args.mode == "music":
         if not args.music:
             raise SystemExit("score: --mode music needs --music")
-        cue = decode(args.music)
+        cue = decode(resolve_music(args.music))
+        for note in check_length(cue, N, args.music):
+            print(f"music: {note}")
         music = np.zeros((N, 2))
         ln = min(len(cue), N)
+        # reference level = the cue's body, skipping any fade-in. Capped at 18 s so a long
+        # cue is matched on its steady state rather than on a late build.
         body = cue[int(1.0 * SR):int(min(18.0, ln / SR) * SR)]
         rms = float(np.sqrt(np.mean(body ** 2))) or 1e-9
         cue = cue[:ln] * (10 ** (MUSIC_REF_DB / 20) / rms)
