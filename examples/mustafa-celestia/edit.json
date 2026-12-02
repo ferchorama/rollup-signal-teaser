@@ -1,0 +1,51 @@
+{
+  "fps": 30,
+  "source": "media/source.mp4",
+  "handle": "@therollupco",
+
+  "identity": {
+    "name": "Mustafa Al-Bassam",
+    "role": "Co-founder & CEO, Celestia Labs",
+    "company": "Celestia Labs",
+    "announcement": "Full conversation coming soon"
+  },
+
+  "coldOpen": {
+    "src": [12.98, 15.06],
+    "lede": "a relationship between",
+    "hero": "TECHNOLOGY",
+    "and": "and",
+    "power": "POWER",
+    "meta": "Celestia Labs",
+    "attribution": "Mustafa Al-Bassam — Celestia Labs",
+    "leadInFrames": 2,
+    "holdFrames": 4
+  },
+
+  "segments": [
+    { "id": "take", "src": [0.0, 10.93] },
+    { "id": "quote", "src": [12.16, 15.66] }
+  ],
+
+  "plates": [
+    { "src": [0.0, 2.3], "label": "The Question",
+      "lines": ["What is your name", "and what is your company?"], "tone": "bone", "size": 74 },
+    { "src": [3.4, 5.9], "identity": true },
+    { "src": [6.24, 8.22], "label": "The Question",
+      "lines": ["What is your biggest", "driving force"], "tone": "bone", "size": 74 },
+    { "src": [8.4, 10.93],
+      "lines": ["that makes you who you are", "as an entrepreneur?"], "tone": "bone", "size": 70 },
+    { "src": [12.16, 15.06], "label": "The Answer",
+      "lines": ["Probably like a relationship", "between technology", "and power."], "tone": "ink", "size": 88 }
+  ],
+
+  "card": {
+    "lines": ["a relationship between", "technology and power."],
+    "accent": ["technology", "power"],
+    "size": 104,
+    "attributionTop": 726
+  },
+
+  "cardFrames": 39,
+  "outroFrames": 79
+}
