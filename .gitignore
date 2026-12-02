@@ -56,8 +56,9 @@ contact_sheet*.png
 *.concat.txt
 
 # ---- media sources and renders ----------------------------
-# assets/sfx/*.wav are the bundled sound design and stay tracked;
-# the negation below keeps the media rule from swallowing them.
+# assets/sfx/*.wav and assets/music/cues/*.mp3 are the bundled sound
+# design and cue library and stay tracked; the negations below keep the
+# media rules from swallowing them.
 *.mp4
 *.mov
 *.mkv
@@ -67,6 +68,7 @@ contact_sheet*.png
 *.wav
 !assets/**/*.wav
 *.mp3
+!assets/music/**/*.mp3
 *.m4a
 *.aac
 *.flac
