@@ -1,0 +1,27 @@
+{
+  "name": "mustafa-signal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mustafa / Celestia Labs \u2014 SIGNAL (The Rollup)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "tsc": "tsc --noEmit",
+    "render": "remotion render src/index.ts Signal out/master_raw.mp4 --crf=15"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.547",
+    "@remotion/cli": "4.0.547",
+    "@remotion/renderer": "4.0.547",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}
