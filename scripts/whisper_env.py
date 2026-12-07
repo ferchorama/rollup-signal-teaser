@@ -9,9 +9,10 @@ can `import faster_whisper`. This module looks, in order:
     2. $WHISPER_PYTHON                   one env var beats every guess
     3. ./.venv                           the current working folder (recommended)
     4. <this skill>/.venv
-    5. ../*/<sibling skill>/.venv        other Rollup skills, if Whisper is there
-    6. python / python3 / py -3          whatever is on PATH
-    7. the interpreter running this
+    5. ./.rollup-env/<skill>/venv        environments other Rollup skills left here
+    6. ../*/<sibling skill>/.venv        other Rollup skills, if Whisper is there
+    7. python / python3 / py -3          whatever is on PATH
+    8. the interpreter running this
 
 The first two are configuration, the rest are convenience. Nothing is installed
 implicitly — `resolve()` only reports, and the install path is the caller's
@@ -31,6 +32,16 @@ from pathlib import Path
 
 PROBE = "import faster_whisper, sys; print('faster-whisper', getattr(faster_whisper, '__version__', 'ok'))"
 SKILL = Path(__file__).resolve().parent.parent
+
+
+def _project_env_homes() -> list[Path]:
+    """Environments a skill leaves in the project: .rollup-env/<skill>."""
+    cwd = Path.cwd()
+    homes: list[Path] = []
+    root = cwd / ".rollup-env"
+    if root.is_dir():
+        homes.extend(sorted(p for p in root.iterdir() if p.is_dir()))
+    return homes
 
 
 def _venv_python(venv: Path) -> Path | None:
@@ -57,6 +68,12 @@ def _candidates(explicit: str | None) -> list[tuple[str, str]]:
         py = _venv_python(venv)
         if py:
             out.append((str(py), label))
+
+    # environments this library leaves in the project: <work>/.rollup-env/<skill>/venv
+    for home in _project_env_homes():
+        py = _venv_python(home / "venv")
+        if py:
+            out.append((str(py), f"project {home.parent.parent.name}/.rollup-env/{home.name}"))
 
     # other skills in the same library, e.g. therollupskills/*/.venv
     try:

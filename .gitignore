@@ -15,6 +15,7 @@
 # reproducible and is dropped here too.
 .venv/
 venv/
+.rollup-env/
 .tools/
 node_modules/
 templates/remotion/node_modules/
