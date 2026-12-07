@@ -9,7 +9,7 @@
     "command": "ffmpeg -i <cue>.wav -codec:a libmp3lame -b:a 320k -ar 48000 -ac 2 -map_metadata -1 <cue>.mp3",
     "verified": "32-36 dB SNR vs the WAV, identical RMS, peak drift <= 0.2 dB on the 27 s mean"
   },
-  "source_folder": "Soundtracks",
+  "source_folder": "Soundtracks (WAV masters)",
   "supplied": "builds 01, 02, 03, 06, 07, 08, music cue 30s, music stem (builds 04 and 05 were not in the supplied folder)",
   "licence": "supplied by The Rollup; provenance not documented - confirm before external reuse",
   "cues": [
