@@ -34,6 +34,18 @@ from pathlib import Path
 SR = 48000
 
 
+
+def find_auto_editor():
+    """auto-editor on PATH, else next to this Python (a venv that is not activated)."""
+    exe = shutil.which("auto-editor")
+    if exe:
+        return exe
+    bindir = Path(sys.executable).parent
+    for name in ("auto-editor", "auto-editor.exe"):
+        if (bindir / name).exists():
+            return str(bindir / name)
+    return None
+
 def main() -> None:
     import numpy as np
 
@@ -51,8 +63,9 @@ def main() -> None:
     args = ap.parse_args(argv)
     if not passthru:
         passthru = ["--frame-margin", "4", "--edit", "audio:threshold=4%"]
-    if not shutil.which("auto-editor"):
-        sys.exit("deadair: auto-editor is not on PATH (pip install auto-editor)")
+    ae = find_auto_editor()
+    if not ae:
+        sys.exit("deadair: auto-editor not found (pip install auto-editor, or run setup.ps1 / setup.sh)")
 
     edit_p = Path(args.edit)
     edit = json.loads(edit_p.read_text(encoding="utf-8"))
@@ -69,7 +82,7 @@ def main() -> None:
                     "-ss", f"{a:.6f}", "-i", args.wav, "-t", f"{b - a:.6f}", "-map", "0:v", "-map", "1:a",
                     "-c:v", "libx264", "-crf", "16", "-c:a", "pcm_s16le", str(clip)], check=True)
     out = tmp / "segment.v3"
-    r = subprocess.run(["auto-editor", str(clip), *passthru, "--export", "v3", "-o", str(out), "--no-open"],
+    r = subprocess.run([ae, str(clip), *passthru, "--export", "v3", "-o", str(out), "--no-open"],
                        capture_output=True, text=True)
     produced = out if out.exists() else next(tmp.glob("segment*.v3*"), None)  # it may append .v3
     if r.returncode != 0 or produced is None:

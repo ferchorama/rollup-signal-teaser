@@ -24,8 +24,12 @@ and gave a head-and-shoulders medium shot.
 import argparse
 import subprocess
 
-import cv2
 import numpy as np
+
+try:
+    import cv2
+except ImportError:
+    raise SystemExit("framing_scan: OpenCV is missing - pip install opencv-python-headless (or run setup.ps1 / setup.sh)")
 
 
 def scan(src, a, b, region, fps):

@@ -1,4 +1,4 @@
-# Whisper for the SIGNAL teaser.
+# rollup-signal-teaser setup for Windows (macOS / Linux: bash setup.sh).
 #
 #   powershell -ExecutionPolicy Bypass -File .\setup.ps1
 #
@@ -9,8 +9,10 @@
 #      pin it. Installing a second copy because the skill could not be bothered to
 #      look is the thing this script exists to avoid.
 #
-#   2. If none does, it creates .venv IN THE FOLDER YOU ARE WORKING IN (not in
-#      the skill folder) and installs faster-whisper there.
+#   2. Either way it creates .venv IN THE FOLDER YOU ARE WORKING IN (not in
+#      the skill folder) and installs requirements.txt there (OpenCV for
+#      framing_scan.py, auto-editor for deadair.py), minus faster-whisper if step 1
+#      found one. Then it runs doctor.py.
 #
 # Override at any time with:
 #   $env:WHISPER_PYTHON = "C:\path\to\python.exe"
@@ -33,33 +35,30 @@ Write-Host '==> looking for an existing Whisper' -ForegroundColor Cyan
 $probe = & python "$here\scripts\whisper_env.py" 2>&1
 $probe | ForEach-Object { Write-Host "    $_" }
 
+$req = Join-Path $here 'requirements.txt'
 if ($LASTEXITCODE -eq 0) {
-    Write-Host ''
-    Write-Host 'setup: an interpreter with faster-whisper already exists - nothing installed.' -ForegroundColor Green
-    Write-Host '       pin it so every run finds it:'
-    Write-Host '         $env:WHISPER_PYTHON = "<the path printed above>"'
-    return
+    Write-Host '    found one - faster-whisper will not be installed again' -ForegroundColor Green
+    $req = Join-Path $env:TEMP 'signal-teaser-req.txt'
+    Get-Content (Join-Path $here 'requirements.txt') | Where-Object { $_ -notmatch '^faster-whisper' } | Set-Content $req
 }
 
 Write-Host ''
-Write-Host "==> none found. Installing into the working folder:" -ForegroundColor Cyan
-Write-Host "    $work\.venv"
+Write-Host "==> .venv in $work" -ForegroundColor Cyan
 if (Get-Command uv -ErrorAction SilentlyContinue) {
-    Write-Host '    (using uv)'
-    & uv venv "$work\.venv"
-    & uv pip install --python "$work\.venv\Scripts\python.exe" faster-whisper numpy
+    & uv venv --allow-existing "$work\.venv" | Out-Null
+    $vpy = "$work\.venv\Scripts\python.exe"
+    & uv pip install --python $vpy -r $req -q
 } else {
     & python -m venv "$work\.venv"
     $vpy = "$work\.venv\Scripts\python.exe"
     if (-not (Test-Path $vpy)) { throw "venv python missing at $vpy" }
     & $vpy -m pip install --upgrade pip --quiet
-    & $vpy -m pip install faster-whisper numpy --quiet
+    & $vpy -m pip install -r $req --quiet
 }
 
-$vpy = "$work\.venv\Scripts\python.exe"
 Write-Host ''
-Write-Host 'setup: done' -ForegroundColor Green
-Write-Host "  python: $vpy"
-Write-Host '  pin it for this shell:'
-Write-Host "    `$env:WHISPER_PYTHON = `"$vpy`""
+& $vpy (Join-Path $here 'scripts\doctor.py')
+Write-Host ''
+Write-Host 'setup: use this interpreter for the skill''s scripts:' -ForegroundColor Green
+Write-Host "    $vpy"
 Write-Host '  (faster-whisper downloads its model on the first run: ~75 MB for small.en)'

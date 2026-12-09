@@ -127,11 +127,14 @@ python -m venv .venv
 set WHISPER_PYTHON=%CD%\.venv\Scripts\python.exe
 ```
 
-`setup.ps1` does exactly this and nothing else: it **first** looks for an existing
-interpreter and, if it finds one, installs nothing; only if none exists does it
-create `.venv` **in the current working folder** (not in the skill folder) and
-install into it. On macOS/Linux the equivalent is
-`python3 -m venv .venv && .venv/bin/python -m pip install -U faster-whisper`.
+**Setup on any machine:** `setup.ps1` (Windows) or `bash setup.sh` (macOS, Linux,
+Git Bash), run from the folder you are working in. Both check node/npm/ffmpeg,
+**first** look for an existing Whisper and reuse it, then create `.venv` **in the
+current working folder** (not in the skill folder) with `requirements.txt`: numpy,
+faster-whisper (skipped if one was found), `opencv-python-headless` for
+`framing_scan.py` and `auto-editor` for `deadair.py`. They finish by running
+`doctor.py`. Run the skill's scripts with that venv's Python. Nothing in the skill
+names a path on any particular computer.
 
 Do not install a second copy of Whisper because you did not look. Do not ask the
 user to activate a venv the skill can locate and invoke itself.
@@ -450,7 +453,8 @@ npx remotion still src/index.ts Signal out/check.png --frame=300
 
 ```
 SKILL.md
-setup.ps1                     find existing Whisper, else install into the CWD (Windows)
+setup.ps1 / setup.sh          Windows / macOS+Linux: reuse Whisper, .venv in the CWD from requirements.txt, doctor
+requirements.txt              the Python dependencies, in one place
 scripts/doctor.py             toolchain check with exact fixes
 scripts/selects.py            cut a selects reel (+ lossless wav + time map) from a long episode
 scripts/scaffold.py           create a project from templates/ + assets/

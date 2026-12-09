@@ -56,7 +56,17 @@ def main() -> None:
         __import__("numpy")
         rows.append((OK, "numpy", "importable", ""))
     except Exception:
-        rows.append((BAD, "numpy", "not importable", "pip install numpy"))
+        rows.append((BAD, "numpy", "not importable", "pip install numpy  (or run setup.ps1 / setup.sh)"))
+
+    # on-request tools: missing ones only block the script that needs them
+    try:
+        import cv2
+        rows.append((OK, "opencv", cv2.__version__, ""))
+    except Exception:
+        rows.append((WARN, "opencv", "not importable (framing_scan.py)", "pip install opencv-python-headless"))
+    from deadair import find_auto_editor
+    ae = find_auto_editor()
+    rows.append((OK if ae else WARN, "auto-editor", ae or "missing (deadair.py)", "pip install auto-editor"))
 
     # Whisper does not have to live in *this* interpreter. Ask the resolver where
     # one actually is, and say so — "not importable" alone sends people installing
@@ -82,6 +92,8 @@ def main() -> None:
     hard = 0
     for state, name, found, fix in rows:
         print(f"[{state}] {name:<{width}}  {found}")
+        if state in (BAD, WARN) and fix and state == WARN:
+            print(f"       -> {fix}")
         if state == BAD:
             hard += 1
             if fix:
