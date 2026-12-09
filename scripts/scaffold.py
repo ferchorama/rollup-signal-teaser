@@ -60,7 +60,13 @@ def main() -> None:
     shutil.copy2(SKILL / "assets" / "logo" / "rollup-logo-ink.png", pub / "media" / "rollup-logo-ink.png")
     shutil.copy2(SKILL / "assets" / "tex" / "grain.png", pub / "media" / "grain.png")
     shutil.copy2(source, pub / "media" / "source.mp4")
-    shutil.copy2(edit, dest / "edit.json")
+    if edit != (dest / "edit.json").resolve():  # edit.json may already live in the project
+        shutil.copy2(edit, dest / "edit.json")
+    # a selects reel (selects.py) carries its own lossless audio: use it as the dialogue source
+    sel_wav = source.with_name("selects.wav")
+    if sel_wav.exists():
+        shutil.copy2(sel_wav, dest / "dialogue48.wav")
+        print(f"scaffold: dialogue48.wav <- {sel_wav.name} (lossless, same windows)")
 
     # the template's data files are generated, never shipped
     data = proj / "src" / "data"

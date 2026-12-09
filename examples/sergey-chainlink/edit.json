@@ -1,0 +1,243 @@
+{
+  "fps": 30,
+  "source": "media/source.mp4",
+  "handle": "@therollupco",
+  "_times": "v4. All times are SELECTS seconds (selects/selects.json: window 0 = src 411-429 s, window 1 = src 500-525 s, window 2 = src 647-666 s, window 3 = src 957-973 s). No line plays twice: the cold open (window 0) is the only use of the payoff.",
+  "layout": {
+    "mode": "column",
+    "boxLeft": 800
+  },
+  "exclude": [
+    [
+      0.0,
+      0.0,
+      0.1,
+      0.04
+    ],
+    [
+      0.0,
+      0.72,
+      1.0,
+      1.0
+    ]
+  ],
+  "identity": {
+    "name": "Sergey Nazarov",
+    "role": "Co-Founder, Chainlink",
+    "company": "Chainlink",
+    "announcement": "Full conversation coming soon"
+  },
+  "coldOpen": {
+    "src": [
+      8.1,
+      10.7
+    ],
+    "lede": "the",
+    "hero": "FAILURE",
+    "and": "is much more likely on the",
+    "power": "TRADFI",
+    "meta": "Chainlink",
+    "attribution": "Sergey Nazarov — Chainlink",
+    "leadInFrames": 2,
+    "holdFrames": 4
+  },
+  "segments": [
+    {
+      "id": "take",
+      "src": [
+        22.95,
+        34.2
+      ],
+      "shot": "sergey",
+      "frame": {
+        "scale": [
+          1.46,
+          1.5
+        ],
+        "cx": 0.48,
+        "cy": 0.375
+      }
+    },
+    {
+      "id": "robbie",
+      "src": [
+        50.3,
+        55.67
+      ],
+      "shot": "robbie-split",
+      "speaker": {
+        "name": "Robbie",
+        "role": "Host, The Rollup"
+      },
+      "frame": {
+        "scale": [
+          1.74,
+          1.78
+        ],
+        "cx": 0.26,
+        "cy": 0.43,
+        "exclude": [
+          [
+            0.488,
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            1,
+            0.035
+          ]
+        ]
+      },
+      "_why": "src 564.30-569.67, split-screen medium shot. v9's 'wartime mode' line sat on a live-stream A/V fault (0.84 s video freeze at 36.0 s, 0.77 s audio dropout at 41.9 s); this stretch: no freezes, lip-sync +65-69 ms steady"
+    },
+    {
+      "id": "quote",
+      "src": [
+        66.1,
+        75.3
+      ],
+      "shot": "sergey",
+      "frame": {
+        "scale": [
+          1.46,
+          1.5
+        ],
+        "cx": 0.5,
+        "cy": 0.35
+      },
+      "keep": [
+        [
+          66.1,
+          68.8
+        ],
+        [
+          69.2333,
+          69.8667
+        ],
+        [
+          69.9333,
+          71.0333
+        ],
+        [
+          72.0333,
+          75.2
+        ]
+      ],
+      "_keep_from": "auto-editor --frame-margin 4 --edit audio:threshold=4%"
+    }
+  ],
+  "plates": [
+    {
+      "src": [
+        22.95,
+        27.0
+      ],
+      "lines": [
+        "Imagine you can't",
+        "use your credit card,",
+        "can't get money",
+        "from a bank,"
+      ],
+      "tone": "bone",
+      "size": 66
+    },
+    {
+      "src": [
+        27.05,
+        30.5
+      ],
+      "lines": [
+        "can't pay for things",
+        "for a week, two weeks,",
+        "three weeks."
+      ],
+      "tone": "bone",
+      "size": 66
+    },
+    {
+      "src": [
+        30.7,
+        34.2
+      ],
+      "label": "The Question",
+      "lines": [
+        "How much will that",
+        "do for stablecoin",
+        "adoption?"
+      ],
+      "tone": "bone",
+      "size": 66
+    },
+    {
+      "src": [
+        50.3,
+        52.2
+      ],
+      "label": "The Read",
+      "lines": [
+        "It's an overreaction",
+        "in the near term,"
+      ],
+      "tone": "bone",
+      "size": 66
+    },
+    {
+      "src": [
+        52.25,
+        55.67
+      ],
+      "lines": [
+        "and it's a",
+        "misunderstanding",
+        "in the long run."
+      ],
+      "tone": "bone",
+      "size": 70
+    },
+    {
+      "src": [
+        66.1,
+        70.95
+      ],
+      "label": "The Prediction",
+      "lines": [
+        "A lot of places",
+        "in the TradFi world",
+        "will look unreliable,"
+      ],
+      "tone": "bone",
+      "size": 66
+    },
+    {
+      "src": [
+        72.05,
+        75.3
+      ],
+      "lines": [
+        "consistently",
+        "unreliable,",
+        "repeatedly",
+        "unreliable."
+      ],
+      "tone": "bone",
+      "size": 70
+    }
+  ],
+  "card": {
+    "lines": [
+      "The failure is much more likely",
+      "on the TradFi side."
+    ],
+    "accent": [
+      "failure",
+      "tradfi"
+    ],
+    "size": 104,
+    "attributionTop": 726
+  },
+  "cardFrames": 0,
+  "outroFrames": 79
+}

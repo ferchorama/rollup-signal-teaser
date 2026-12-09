@@ -3,7 +3,8 @@
 #  Tracked on purpose: SKILL.md, setup.ps1, references/,
 #  scripts/*.py, templates/remotion (the project scaffold), and
 #  every file in assets/ (fonts, logo, sfx beds, grain texture)
-#  plus examples/mustafa-celestia (reference edit + transcript).
+#  plus examples/mustafa-celestia and examples/sergey-chainlink
+#  (reference edits + transcripts; sergey adds a selects time map).
 #  Everything below is machine-local, generated, or a backup.
 # ============================================================
 

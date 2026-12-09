@@ -2,6 +2,8 @@
   "fps": 30,
   "source": "media/source.mp4",
   "handle": "@therollupco",
+  "layout": { "mode": "full" },
+  "allowRepeat": true,
 
   "identity": {
     "name": "Mustafa Al-Bassam",

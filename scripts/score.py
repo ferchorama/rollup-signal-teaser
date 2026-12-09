@@ -32,9 +32,13 @@ sys.path.insert(0, str(SKILL / "scripts"))
 from music import resolve as resolve_music  # noqa: E402  (cue name -> path)
 
 # mix constants — tuned on the reference film
-MUSIC_REF_DB = -20.5   # dBFS RMS for the music body
+MUSIC_REF_DB = -26.0   # dBFS RMS for the music body (was -20.5: "music so loud you can barely hear them")
 DUCK = 0.30            # up to -3.1 dB under speech
 PEAK_TARGET_DB = -1.6
+MATCH_MAX_DB = 8.0     # speech level-match range per placement
+OUTRO_LIFT_DB = 0.0    # end card = the climax: leaving the speech floor is already a ~17 dB swell;
+                       # +2 put the climax 4 dB over the dialogue level
+VOICE_GAP_DB = 12.0    # music sits at least this far under the voice where anyone talks
 
 
 def decode(path: str | Path, channels: int = 2):
@@ -80,6 +84,12 @@ def main() -> None:
     ap.add_argument("--music")
     ap.add_argument("--mode", default="base", choices=["base", "music"])
     ap.add_argument("--no-sfx", action="store_true")
+    ap.add_argument("--align", default="end", choices=["end", "start"],
+                    help="end (default): back-time the cue so its climax lands on the last frame; "
+                         "start: cue from frame 0 (the reference film)")
+    ap.add_argument("--end-margin", type=float, default=0.05,
+                    help="seconds of silence between the cue's ring-out and the last frame")
+    ap.add_argument("--no-match", action="store_true", help="skip per-segment speech level matching")
     args = ap.parse_args()
 
     R = json.loads(Path(args.resolved).read_text(encoding="utf-8"))
@@ -91,10 +101,42 @@ def main() -> None:
     dlg_src = decode(args.dialogue)
     buf = np.zeros((N, 2))
 
-    def place(src_sec: float, out_frame: int, dur_frames: int, fi_ms=4.0, fo_ms=4.0):
+    def speech_db(src_sec: float, dur_frames: int) -> float:
+        """Active-speech level: mean power of 20 ms blocks within 30 dB of the loudest."""
+        a = int(round(src_sec * SR))
+        x = dlg_src[a:a + int(round(dur_frames / fps * SR))].mean(axis=1)
+        blk = int(0.02 * SR)
+        n = len(x) // blk
+        if n == 0:
+            return -99.0
+        pw = (x[:n * blk].reshape(n, blk) ** 2).mean(axis=1) + 1e-12
+        db = 10 * np.log10(pw)
+        act = pw[db > db.max() - 30]
+        return float(10 * np.log10(act.mean()))
+
+    # Remote interviews put host and guest on different mics: on the Sergey Nazarov
+    # build the guest arrived 4.6 dB under the host, the flat music bed then sat ABOVE
+    # him in the answer, and Whisper heard "likely on the TradFi side" as "like them to
+    # try and find". Match every placement's speech level to the take's before mixing.
+    take = segs.get("take")
+    ref_db = speech_db(take["src"], take["to"] - take["from"]) if take else None
+
+    def match_gain(src_sec: float, dur_frames: int, label: str) -> float:
+        if ref_db is None or args.no_match:
+            return 1.0
+        sg = segs.get(label, {})
+        if sg.get("parent_src"):   # a deadair piece: match on the whole parent segment
+            pa, pb = sg["parent_src"]
+            src_sec, dur_frames = pa, int(round((pb - pa) * fps))
+        lvl = speech_db(src_sec, dur_frames)
+        g = float(np.clip(ref_db - lvl, -MATCH_MAX_DB, MATCH_MAX_DB))
+        print(f"speech match {label:9s} {lvl:6.1f} dBFS -> {g:+5.1f} dB")
+        return 10 ** (g / 20)
+
+    def place(src_sec: float, out_frame: int, dur_frames: int, fi_ms=4.0, fo_ms=4.0, label="seg"):
         a = int(round(src_sec * SR))
         ln = int(round(dur_frames / fps * SR))
-        seg = dlg_src[a:a + ln].copy()
+        seg = dlg_src[a:a + ln].copy() * match_gain(src_sec, dur_frames, label)
         if len(seg) < ln:
             seg = np.vstack([seg, np.zeros((ln - len(seg), 2))])
         fi = max(int(fi_ms / 1000 * SR), 1)
@@ -106,11 +148,11 @@ def main() -> None:
         buf[o:end] += seg[:end - o]
 
     # ---- dialogue: the cold open borrows the payoff line, then the take runs
-    place(hook["src"][0], hook["lead"], hook["cut"] - hook["lead"], 3.0, 75.0)
+    place(hook["src"][0], hook["lead"], hook["cut"] - hook["lead"], 3.0, 75.0, label="cold open")
     for sid, s in segs.items():
         if "src" not in s:
             continue
-        place(s["src"], s["from"], s["to"] - s["from"], 6.0, 5.0)
+        place(s["src"], s["from"], s["to"] - s["from"], 6.0, 5.0, label=sid)
 
     dlg = buf.copy()
     print(f"dialogue bed rms {20 * np.log10(max(np.sqrt(np.mean(dlg ** 2)), 1e-9)):.1f} dBFS")
@@ -139,12 +181,17 @@ def main() -> None:
         hit("whoosh.wav", hook["power"] + 1, -18.0)
         if first_seg is not None:
             hit("whoosh.wav", hook["cut"] - 10, -20.0)
+        for sid, sg in segs.items():   # cuts between room segments other than the answer
+            if "src" in sg and sid not in ("take", "quote") and not sg.get("piece"):
+                hit("whoosh.wav", sg["from"] - 8, -23.0)
+                hit("impact.wav", sg["from"], -21.0)
         hit("whoosh.wav", segs["quote"]["from"] - 8, -22.0)
         hit("riser.wav", segs["quote"]["from"] - int(1.55 * fps), -20.0)
         hit("impact.wav", segs["quote"]["from"], -17.0)
-        hit("whoosh.wav", segs["card"]["from"] - 8, -18.0)
-        hit("impact.wav", segs["card"]["from"], -12.5)
-        hit("tick.wav", segs["card"]["from"] + 3, -25.0)
+        if segs["card"]["to"] > segs["card"]["from"]:   # no card -> no card hits
+            hit("whoosh.wav", segs["card"]["from"] - 8, -18.0)
+            hit("impact.wav", segs["card"]["from"], -12.5)
+            hit("tick.wav", segs["card"]["from"] + 3, -25.0)
         hit("whoosh.wav", segs["outro"]["from"] - 8, -20.0)
         hit("impact.wav", segs["outro"]["from"], -16.0)
 
@@ -153,8 +200,40 @@ def main() -> None:
         if not args.music:
             raise SystemExit("score: --mode music needs --music")
         cue = decode(resolve_music(args.music))
-        for note in check_length(cue, N, args.music):
-            print(f"music: {note}")
+        end_aligned = False
+        if args.align == "end":
+            # BACK-TIME: the cue's climax belongs on the film's last frame. These cues
+            # build, hit a final stab and ring out; line the end of the ring-out (last
+            # sample above -40 dBFS) up with the last frame and drop whatever head of
+            # the cue does not fit. "Make the music climax with the end of the video."
+            mono = np.abs(cue).max(axis=1)
+            loud = np.where(mono > 10 ** (-40 / 20))[0]
+            cue_end = int(loud[-1]) + 1 if len(loud) else len(cue)
+            # the ring-out finishes END_MARGIN before the last frame (user: "it can end a
+            # few milliseconds before the last frame") so the last frame sits on silence
+            off = cue_end - (N - int(args.end_margin * SR))
+            # the climax = the loudest 250 ms in the last 4 s (an onset detector picks
+            # small hits in the ring-out instead — it reported a decay tick on Dispatch)
+            win = int(0.25 * SR)
+            t0 = max(0, cue_end - 4 * SR)
+            tail = cue[t0:cue_end].mean(axis=1)
+            e = [np.sqrt(np.mean(tail[i:i + win] ** 2)) for i in range(0, len(tail) - win, win // 5)]
+            stab = t0 + int(np.argmax(e)) * (win // 5)
+            if off >= 0:
+                cue = cue[off:cue_end]
+                cue = np.vstack([cue, np.zeros((max(0, N - len(cue)), 2))])
+            else:
+                print(f"music: cue is {-off / SR:.1f}s shorter than the film - it starts after frame 0")
+                cue = np.vstack([np.zeros((-off, 2)), cue[:cue_end]])
+                cue = np.vstack([cue, np.zeros((max(0, N - len(cue)), 2))])
+            end_aligned = True
+            print(f"music: back-timed - cue starts {max(off, 0) / SR:.2f}s in; final stab at "
+                  f"film {(stab - off) / SR:.2f}s (frame {round((stab - off) / SR * fps)}, end card "
+                  f"{segs['outro']['from']}-{segs['outro']['to']}), "
+                  f"ring-out ends {args.end_margin * 1000:.0f} ms before the last frame")
+        else:
+            for note in check_length(cue, N, args.music):
+                print(f"music: {note}")
         music = np.zeros((N, 2))
         ln = min(len(cue), N)
         # reference level = the cue's body, skipping any fade-in. Capped at 18 s so a long
@@ -169,12 +248,22 @@ def main() -> None:
         outro = segs["outro"]["from"] / fps
         g = np.zeros(ln)
         g += np.where(t >= drop, 1.8, 0.0)
-        g -= np.where(t >= card, 2.5, 0.0)
-        g -= np.where(t >= outro, 2.0, 0.0)
+        if end_aligned:
+            # the end card is the climax: no voice left to protect, so the bed rises
+            # out of the speech floor (+OUTRO_LIFT_DB over 0.6 s) instead of stepping down
+            g += OUTRO_LIFT_DB * np.clip((t - outro) / 0.6, 0, 1)
+        else:
+            g -= np.where(t >= card, 2.5, 0.0)
+            g -= np.where(t >= outro, 2.0, 0.0)
         cue *= (10 ** (g / 20))[:, None]
         fi = int(0.15 * SR)
         cue[:fi] *= np.linspace(0, 1, fi)[:, None]
         music[:ln] = cue
+        if ln == N and not end_aligned:
+            # the cue runs past the film: it would stop dead on the last sample, which
+            # reads as a dropout. Fade the bus over the last 0.5 s instead.
+            fo = int(0.5 * SR)
+            music[-fo:] *= np.linspace(1, 0, fo)[:, None] ** 1.5
 
         # sidechain, on the music bus only — never on the voice
         win = int(0.005 * SR)
@@ -191,6 +280,32 @@ def main() -> None:
             full = np.pad(full, (0, len(buf) - len(full)))
         music *= (1.0 - DUCK * full)[:, None]
         print(f"music: ref {MUSIC_REF_DB} dBFS rms, duck max {20 * np.log10(1 - DUCK):.1f} dB")
+
+        # Floor: in every section someone talks, the bed sits >= VOICE_GAP_DB under the
+        # voice. The cues BUILD (they get ~2-3 dB louder on their own) and the answer
+        # gets a lift, so a quiet guest can end up under the music exactly at the payoff.
+        # Trim that section only, with short ramps, instead of riding the whole bed.
+        trim = np.zeros(N)
+        # one section per PARENT segment: deadair pieces share one trim, or the bed
+        # would step between pieces (measured -13.7/-19.4/-11.8/-14.3 dB in 4 s)
+        par = {}
+        for sid, sg in segs.items():
+            if "src" in sg:
+                k = sg.get("parent", sid)
+                f0, f1 = par.get(k, (sg["from"], sg["to"]))
+                par[k] = (min(f0, sg["from"]), max(f1, sg["to"]))
+        sections = [("cold open", 0, hook["cut"])] + [(k, f0, f1) for k, (f0, f1) in par.items()]
+        for name, a, b in sections:
+            sl = slice(int(a / fps * SR), int(b / fps * SR))
+            rv = 20 * np.log10(np.sqrt(np.mean(dlg[sl] ** 2)) + 1e-9)
+            rm = 20 * np.log10(np.sqrt(np.mean(music[sl] ** 2)) + 1e-9)
+            t_db = min(0.0, (rv - rm) - VOICE_GAP_DB)
+            trim[sl] = t_db
+            print(f"music: {name:9s} voice {rv:6.1f}  music {rm:6.1f}  trim {t_db:+.1f} dB")
+        ramp = int(0.15 * SR)
+        k = np.ones(ramp) / ramp
+        trim = np.convolve(trim, k, mode="same")
+        music *= (10 ** (trim / 20))[:, None]
         buf += music
 
         stem = Path(args.out).with_name("music-stem.wav")

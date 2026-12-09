@@ -6,6 +6,7 @@ import {clamp, fadeIn} from '../lib/anim';
 import {
   BEAT,
   IDENTITY,
+  LAYOUT,
   SLATES,
   Slate as SlateSpec,
 } from '../data/timeline';
@@ -40,9 +41,11 @@ const Plate: React.FC<{frame: number; spec: SlateSpec}> = ({frame, spec}) => {
     <div
       style={{
         position: 'absolute',
-        left: S.gutter,
-        right: S.gutter,
-        bottom: 92,
+        // column layout: plates live in the copy column and can never reach the
+        // picture box (edl.py asserts the geometry); full layout: the old band
+        left: LAYOUT.boxLeft > 0 ? LAYOUT.colPad : S.gutter,
+        right: LAYOUT.boxLeft > 0 ? S.W - LAYOUT.boxLeft + LAYOUT.colGap : S.gutter,
+        bottom: LAYOUT.boxLeft > 0 ? LAYOUT.plateBottom : 92,
         display: 'flex',
         justifyContent: align === 'center' ? 'center' : 'flex-start',
         pointerEvents: 'none',
@@ -56,7 +59,8 @@ const Plate: React.FC<{frame: number; spec: SlateSpec}> = ({frame, spec}) => {
           borderLeft: `6px solid ${COLORS.red}`,
           clipPath: `inset(0 ${Math.max(wipeIn, wipeOut)}% 0 0)`,
           transform: `translateX(${drift}px)`,
-          maxWidth: 1560,
+          maxWidth: LAYOUT.boxLeft > 0 ? LAYOUT.boxLeft - LAYOUT.colPad - LAYOUT.colGap : 1560,
+          boxSizing: 'border-box',
         }}
       >
         {label ? (

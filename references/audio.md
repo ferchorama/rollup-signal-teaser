@@ -109,6 +109,42 @@ so a repeat restarts quietly and collapses the ending - `score.py` says so and p
 once rather than papering over it with a crossfade. Pick a longer cue instead: the teaser is
 usually ~20 s, which `stem` (20.6 s) and `cue-30` (30 s) already cover.
 
+### Level: the correction that matters most
+
+The reference numbers below (bed −20.5 dBFS, 1–4.5 dB under the voice) were **too
+loud**. On the first Sergey Nazarov build the music sat 3–5 dB under the voice and
+the note back was *"so loud you can barely hear what they are saying"*; Whisper
+agreed, hearing "likely on the TradFi side" as "like them to try and find".
+
+Now: bed reference **−26 dBFS RMS**, and a per-section floor that trims the bed to
+**≥ 12 dB under the voice** wherever anyone talks (`VOICE_GAP_DB`). Measured on the
+v2 film: 17 dB under in cold open, take and answer; the card lets it up to ~4 dB
+under dialogue level as the landing. `check_mix.py` fails anything under 10 dB.
+
+Before the floor, `score.py` level-matches each placement's active speech to the
+take (remote guests sit on different mics), so the floor is measured against a
+voice that is the same loudness throughout.
+
+### Back-timing: the climax lands on the end
+
+`score.py --align end` (the default) back-times the cue. These builds climb, hit a
+final stab and ring out for ~1.4 s; the ring-out's end (last sample above
+−40 dBFS) is placed `--end-margin` (default 50 ms) before the last frame, and the
+head of the cue that does not fit is dropped. User notes: "Make the music climax
+with the end of the video" — "It can end a few milliseconds before the last frame".
+
+On the Sergey v6 film (Dispatch, 37.7 s, film 33.2 s) the cue starts 3.85 s in and its
+stab lands at frame ~956, 1.3 s into the end card, after the handle has arrived.
+
+At the end card the bed leaves the speech floor: that release is already a ~17 dB
+swell (−36 → −19 dBFS on the stem), so `OUTRO_LIFT_DB` is 0. +2 dB put the climax
+4 dB over the dialogue level. The old step-downs at the card and the outro worked
+against a climax, so they now run only with `--align start`, which also keeps the
+reference film's behaviour: cue from frame 0, 0.5 s tail fade.
+
+The climax is the loudest 250 ms in the cue's last 4 s. An onset detector picked
+a decay tick instead.
+
 ### How the bed is placed
 
 Unchanged by which cue you pick — the level is normalised first, so a quiet cue and a hot one
@@ -154,6 +190,12 @@ applied ducking to the whole buffer, which attenuated the *dialogue* by up to
    loudnorm squashes a quiet end card and pumps.
 
 Target **−15 LUFS integrated, ≤ −1.5 dBTP**, AAC-LC 320 kbps, `+faststart`.
+
+When a linear move would breach the ceiling, `deliver.py` does **not** fall back to
+dynamic loudnorm (it pumped). It keeps the linear gain and adds a 4×-oversampled
+look-ahead limiter at ceiling −0.7 dB (AAC overshoot headroom), then measures the
+limited result and re-aims the gain — a plosive or SFX hit 3–5 dB over can cost
+0.5 LU otherwise. It exits non-zero on any spec miss.
 
 Verify the delivered file, not the score — `deliver.py` prints both.
 

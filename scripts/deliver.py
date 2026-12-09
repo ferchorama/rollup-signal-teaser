@@ -59,10 +59,28 @@ def main() -> None:
         af = f"volume={gain:.2f}dB"
         print(f"linear gain {gain:+.2f} dB -> I={i + gain:.2f}  TP={tp + gain:.2f}")
     else:
-        af = (f"loudnorm=I={args.lufs}:TP={args.tp}:LRA={args.lra}"
-              f":measured_I={i}:measured_TP={tp}:measured_LRA={lra}"
-              f":measured_thresh={blob['input_thresh']}:offset={blob['target_offset']}:linear=true")
-        print("dynamic loudnorm (a linear move would exceed the true-peak ceiling)")
+        # Not dynamic loudnorm: it rides the gain and pumps a quiet end card. Keep the
+        # single linear move and catch only the transients that cross the ceiling with a
+        # look-ahead limiter run at 4x, so it sees inter-sample (true) peaks. 0.7 dB of
+        # extra headroom absorbs the AAC encoder's overshoot.
+        lim = 10 ** ((args.tp - 0.7) / 20)
+        chain = lambda g: (f"volume={g:.2f}dB,aresample=192000,"
+                           f"alimiter=limit={lim:.4f}:attack=1:release=60:level=disabled,"
+                           f"aresample=48000")
+        print(f"linear gain {gain:+.2f} dB + true-peak limiter at {args.tp - 0.7:.1f} dBFS "
+              f"(would have peaked at {tp + gain:+.2f} dBTP)")
+        # the limiter removes loudness along with the peaks (a lot of it when the peaks
+        # are SFX hits well above the voice): measure the limited result and re-aim
+        for _ in range(3):
+            mm = run(["ffmpeg", "-hide_banner", "-i", args.score, "-af",
+                      chain(gain) + f",loudnorm=I={args.lufs}:TP={args.tp}:print_format=json",
+                      "-f", "null", "-"])
+            got = float(json.loads(re.search(r"\{.*\}", mm, re.S).group(0))["input_i"])
+            if abs(got - args.lufs) <= 0.2:
+                break
+            gain += args.lufs - got
+            print(f"  limited result {got:.2f} LUFS -> gain {gain:+.2f} dB")
+        af = chain(gain)
 
     # ---- pass 2: range-convert the picture, re-encode the audio
     run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
@@ -90,6 +108,21 @@ def main() -> None:
     print(f"  {v['width']}x{v['height']} {v['r_frame_rate']} {v['pix_fmt']}  "
           f"{float(probe['format']['duration']):.3f}s  {float(probe['format']['size']) / 1e6:.1f} MB")
     print(f"  delivered: I={b2['input_i']} LUFS  TP={b2['input_tp']} dBTP")
+    bad = []
+    if v["pix_fmt"] != "yuv420p":
+        bad.append(f"pix_fmt {v['pix_fmt']} (want yuv420p)")
+    if float(b2["input_tp"]) > args.tp + 0.05:
+        bad.append(f"true peak {b2['input_tp']} dBTP over the {args.tp} ceiling")
+    if abs(float(b2["input_i"]) - args.lufs) > 0.5:
+        bad.append(f"loudness {b2['input_i']} LUFS is not within 0.5 LU of {args.lufs}")
+    dec = subprocess.run(["ffmpeg", "-v", "error", "-i", args.out, "-f", "null", "-"],
+                         capture_output=True, text=True)
+    if dec.returncode != 0 or dec.stderr.strip():
+        bad.append("full decode reported errors: " + dec.stderr.strip()[:300])
+    if bad:
+        print("deliver: FAIL\n  - " + "\n  - ".join(bad))
+        raise SystemExit(2)
+    print("  spec: PASS (yuv420p bt709, loudness, true peak, clean full decode)")
 
 
 if __name__ == "__main__":

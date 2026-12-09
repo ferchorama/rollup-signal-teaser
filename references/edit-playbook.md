@@ -13,13 +13,29 @@ clipping, delivered in ~20 seconds, ending on an announcement for the full piece
 The animating idea: *the best sentence in the take is almost never at the start.*
 So it is pulled out, played first as a title, and then earned again later.
 
-## Step 1 — find the payoff line
+## Step 1 — find the payoff line (and the hook take)
 
 Read the transcript and find the one sentence a stranger would repeat. It should:
 
 * stand alone without the question that prompted it,
 * be specific to the guest (a claim, a frame, a number),
 * be short enough to typeset as 2–3 lines — roughly 6–14 words.
+
+On a full episode, rank the candidates before choosing — read the SRT end to end
+and score each moment on: stands alone, concrete/visual, second person ("imagine
+*you* can't use your credit card"), a claim someone could disagree with, short.
+The #1 moment becomes the **take**, the sharpest thesis becomes the **payoff**
+(cold open + answer). The Sergey Nazarov build ranked:
+
+| # | Moment | Used as |
+|---|---|---|
+| 1 | "Imagine you can't use your credit card… a week, two weeks, three weeks. How much will that do for stablecoin adoption?" | take |
+| 2 | "The failure is much more likely on the TradFi side than … DeFi" | payoff |
+| 3 | "18 layers of systems, at the center of which is a COBOL server" | needs 25 s of setup |
+| — | the host's intro ("We've got Sergey Nazarov here…") | **rejected by the user: a greeting is not a hook** |
+
+The two may come from anywhere in the episode, in any order — the take does not
+have to precede the answer in the source.
 
 On the reference take that line was *“a relationship between technology and
 power”* — 7 words, no context needed, and it sounds like a thesis. The actual
@@ -40,8 +56,11 @@ about to hear, so it does not feel like a trailer for a different film.
   decaying over 4 frames, is the punctuation. Do **not** strobe.
 * End the page by lifting it away (`translateY −H` over 9 frames) into the room.
 
-The cold open runs *before* the take's timeline, so the payoff lands twice: once
-as a title at 0:00 and once in context at ~13 s. That double-hit is the structure.
+The cold open runs *before* the take's timeline. **It is the only time the payoff
+plays.** The reference film let it land twice (title at 0:00, in context at ~13 s,
+then a pull-quote card) — on a real teaser the user called that repetition: "No
+segment should repeat, this is a teaser." Every later second must be new material;
+end on a *different* strong line, not the payoff again.
 
 ## Step 3 — keep the take continuous
 
@@ -120,6 +139,22 @@ Rules:
 
 Keep identity in **one** place in the data (`IDENTITY` in `timeline.ts`) so the
 name and title cannot drift between plate, card and end card.
+
+## Streamed sources (live-show recordings)
+
+A remote interview recorded off the live programme feed is not a camera take:
+
+* **Burned-in graphics.** Lower third + sponsor ticker (bottom ~28 %), an
+  "ON AIR" bug, a location chip. Measure them on a full-res still and list them in
+  `exclude`; edl refuses any crop that shows them.
+* **Layouts switch.** Split-screen ↔ host-solo ↔ guest-solo. A take must stay in
+  one layout (a producer's switch mid-take is still a cut). Confirm on a 1 fps
+  contact sheet — ffmpeg's `scene` filter missed these soft switches completely.
+* **Webcam resolution.** 2560×1440 survives ~1.9× in a 1120 px picture box; past
+  that the face goes soft. Keep `selects.py` at source resolution.
+* **Two mics.** Host and guest arrive at different levels (4.6 dB apart here);
+  `score.py` level-matches each placement to the take.
+* **Names.** The SRT and Whisper spelled "Sergei"; the company site says "Sergey".
 
 ## Step 7 — verify before you render
 

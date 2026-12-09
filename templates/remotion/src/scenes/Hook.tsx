@@ -114,15 +114,27 @@ export const Hook: React.FC = () => {
                 style={{
                   fontStyle: 'italic',
                   fontSize: 74,
+                  // the hero line's -0.025em resolves on its 200 px parent (-5 px/glyph)
+                  // and crushes this italic phrase; give it the lede's own tracking
+                  letterSpacing: '-0.005em',
                   color: COLORS.ink,
-                  opacity: 0.7 * fadeIn(frame, HOOK.and.at, 3),
+                  opacity: 0.7,
                   marginRight: 26,
                   verticalAlign: 'baseline',
                   display: 'inline-block',
-                  transform: `translateY(${(1 - fadeIn(frame, HOOK.and.at, 6)) * 16}px)`,
+                  
                 }}
               >
-                {HOOK.and.w}
+                {/* spaces sit BETWEEN the word boxes: a trailing space inside an
+                    inline-block collapses, and the phrase reads as one long word */}
+                {HOOK.and.words.map((w, i) => (
+                  <React.Fragment key={i}>
+                    {i > 0 ? ' ' : null}
+                    <W frame={frame} at={w.at}>
+                      {w.w}
+                    </W>
+                  </React.Fragment>
+                ))}
               </span>
               <span style={{color: COLORS.red, verticalAlign: 'baseline'}}>
                 <KineticLine frame={frame} at={HOOK.power.at} dur={13}>
