@@ -12,8 +12,14 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK="$(pwd)"
-PY="$(command -v python3 || command -v python || true)"
-[ -n "$PY" ] || { echo "setup: Python 3.10+ is required (python3 not found)"; exit 1; }
+# first interpreter that really runs (on Windows "python3" can be the Microsoft Store stub)
+PY=""
+for c in python3 python py; do
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; then
+    PY="$(command -v "$c")"; break
+  fi
+done
+[ -n "$PY" ] || { echo "setup: Python 3.10+ is required (none of python3/python/py runs)"; exit 1; }
 
 echo "==> node / ffmpeg"
 for c in node npm ffmpeg ffprobe; do
