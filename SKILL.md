@@ -26,6 +26,23 @@ speech level-matching, the music floor and `check_mix.py`. Config in
 
 ---
 
+## Where your files go
+
+Never inside this skill's folder. Pick the project folder in this order:
+1. **A folder the user names** for this job: use it.
+2. **Otherwise `teaser_root`** in `~/.rollup-local.json`, the one per-machine settings file every Rollup
+   skill reads (also `ROLLUP_TEASER_ROOT` as an environment variable).
+3. **Still unknown:** ask the user once where SIGNAL teasers should live, then save the answer so no
+   later session asks again:
+   `python -c "import json,os,sys;p=os.path.expanduser('~/.rollup-local.json');d=json.load(open(p)) if os.path.exists(p) else {};d['teaser_root']=sys.argv[1];json.dump(d,open(p,'w'),indent=2)" "<their folder>"`
+
+Inside it, one folder per guest: `<teaser root>/<Guest> Signal Teaser/` holding `edit.json`,
+`transcript.json`, `selects/`, `remotion/` and every delivered cut beside them, named
+`<Guest> SIGNAL Teaser vN 1080p.mp4`. A new cut is always a new, higher `vN`; never overwrite or
+delete an earlier one (the user prunes). Pass that folder as `scaffold.py --dest`.
+Venvs, model caches and toolchains go in the project folder too, never in the skill or the user profile.
+Say the folder you used in your reply.
+
 ## The one rule
 
 **Do not chop a continuous take into pieces.**
